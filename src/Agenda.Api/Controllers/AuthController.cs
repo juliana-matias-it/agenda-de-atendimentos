@@ -10,9 +10,11 @@ namespace Agenda.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
-    public AuthController(AuthService authService)
+    private readonly ProfissionalAutenticadaService _profissionalAutenticadaService;
+    public AuthController(AuthService authService, ProfissionalAutenticadaService profissionalAutenticadaService)
     {
         _authService = authService;
+        _profissionalAutenticadaService = profissionalAutenticadaService;
     }
 
     [AllowAnonymous]
@@ -37,13 +39,7 @@ public class AuthController : ControllerBase
     [Authorize]
     public IActionResult ObterProfissionalAutenticada()
     {
-        var profissionalIdTexto = User.FindFirst("sub")?.Value;
-
-        if (!int.TryParse(profissionalIdTexto, out var profissionalId) || profissionalId <= 0)
-        {
-            return Unauthorized();
-        }
-
+        var profissionalId = _profissionalAutenticadaService.ObterId();
         return Ok(new { Id = profissionalId });
     }
 
