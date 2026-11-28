@@ -45,4 +45,21 @@ public class AuthService
             Email = profissional.Email
         };
     }
+
+    public async Task ValidarLoginAsync(LoginRequest request)
+    {
+        var profissional = await _profissionalRepository.BuscarPorEmailAsync(request.Email);
+
+        if (profissional is null)
+        {
+            throw new CredenciaisInvalidasException("E-mail ou senha inválidos.");
+        }
+
+        var resultado = _passwordHasher.VerifyHashedPassword(profissional, profissional.SenhaHash, request.Senha);
+
+        if (resultado == PasswordVerificationResult.Failed)
+        {
+            throw new CredenciaisInvalidasException("E-mail ou senha inválidos.");
+        }
+    }
 }

@@ -48,6 +48,30 @@ public class ExceptionMiddleware
                 cancellationToken: context.RequestAborted);
         }
 
+        catch (CredenciaisInvalidasException exception)
+        {
+             if (context.Response.HasStarted)
+            {
+                throw;
+            }
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+
+            var problema = new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Credenciais inválidas.",
+                Detail = exception.Message,
+                Instance = context.Request.Path.Value
+            };
+
+            await context.Response.WriteAsJsonAsync(
+                problema,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
+        }
         catch (Exception exception)
         {
             _logger.LogError(
