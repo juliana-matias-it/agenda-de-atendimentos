@@ -14,7 +14,7 @@ public class AuthController : ControllerBase
     {
         _authService = authService;
     }
-    
+
     [AllowAnonymous]
     [HttpPost("cadastro")]
     public async Task<ActionResult<CadastroResponse>> Cadastrar(
@@ -24,5 +24,29 @@ public class AuthController : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, resposta);
     }
-    
+
+    [AllowAnonymous]
+    [HttpPost("login")]
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
+    {
+        var resposta = await _authService.ValidarLoginAsync(request);
+        return Ok(resposta);
+    }
+
+    [HttpGet("profissional-autenticada")]
+    [Authorize]
+    public IActionResult ObterProfissionalAutenticada()
+    {
+        var profissionalIdTexto = User.FindFirst("sub")?.Value;
+
+        if (!int.TryParse(profissionalIdTexto, out var profissionalId) || profissionalId <= 0)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(new { Id = profissionalId });
+    }
+
+
+
 }

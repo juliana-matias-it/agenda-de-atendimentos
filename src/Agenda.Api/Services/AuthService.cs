@@ -10,11 +10,13 @@ public class AuthService
 {
     private readonly IProfissionalRepository _profissionalRepository;
     private readonly IPasswordHasher<Profissional> _passwordHasher;
+    private readonly TokenService _tokenService;
 
-    public AuthService(IProfissionalRepository profissionalRepository, IPasswordHasher<Profissional> passwordHasher)
+    public AuthService(IProfissionalRepository profissionalRepository, IPasswordHasher<Profissional> passwordHasher, TokenService tokenService)
     {
         _profissionalRepository = profissionalRepository;
         _passwordHasher = passwordHasher;
+        _tokenService = tokenService;
     }
 
     public async Task<CadastroResponse> CadastrarAsync(CadastroRequest request)
@@ -46,7 +48,7 @@ public class AuthService
         };
     }
 
-    public async Task ValidarLoginAsync(LoginRequest request)
+    public async Task<LoginResponse> ValidarLoginAsync(LoginRequest request)
     {
         var profissional = await _profissionalRepository.BuscarPorEmailAsync(request.Email);
 
@@ -61,5 +63,7 @@ public class AuthService
         {
             throw new CredenciaisInvalidasException("E-mail ou senha inválidos.");
         }
+
+        return _tokenService.GerarToken(profissional);
     }
 }
