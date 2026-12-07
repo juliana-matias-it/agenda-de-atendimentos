@@ -24,6 +24,17 @@ public class AgendaApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
 
+        // Chave fictícia, usada somente nos testes.
+        var chaveTeste = Convert.ToBase64String(
+            Enumerable.Range(1, 32)
+                .Select(numero => (byte)numero)
+                .ToArray());
+
+        builder.UseSetting("Jwt:Chave", chaveTeste);
+        builder.UseSetting("Jwt:Issuer", "Agenda.Api.Testes");
+        builder.UseSetting("Jwt:Audience", "Agenda.Cliente.Testes");
+        builder.UseSetting("Jwt:ExpiracaoMinutos", "60");
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<AgendaDbContext>();

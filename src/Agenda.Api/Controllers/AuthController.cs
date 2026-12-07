@@ -10,11 +10,13 @@ namespace Agenda.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
-    public AuthController(AuthService authService)
+    private readonly ProfissionalAutenticadaService _profissionalAutenticadaService;
+    public AuthController(AuthService authService, ProfissionalAutenticadaService profissionalAutenticadaService)
     {
         _authService = authService;
+        _profissionalAutenticadaService = profissionalAutenticadaService;
     }
-    
+
     [AllowAnonymous]
     [HttpPost("cadastro")]
     public async Task<ActionResult<CadastroResponse>> Cadastrar(
@@ -24,5 +26,23 @@ public class AuthController : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, resposta);
     }
-    
+
+    [AllowAnonymous]
+    [HttpPost("login")]
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
+    {
+        var resposta = await _authService.ValidarLoginAsync(request);
+        return Ok(resposta);
+    }
+
+    [HttpGet("profissional-autenticada")]
+    [Authorize]
+    public IActionResult ObterProfissionalAutenticada()
+    {
+        var profissionalId = _profissionalAutenticadaService.ObterId();
+        return Ok(new { Id = profissionalId });
+    }
+
+
+
 }
