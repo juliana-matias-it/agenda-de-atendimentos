@@ -38,6 +38,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ProfissionalAutenticadaService>();
+builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
+builder.Services.AddScoped<ExpedienteService>();
 
 var chaveJwt = builder.Configuration["Jwt:Chave"];
 if (string.IsNullOrWhiteSpace(chaveJwt))
