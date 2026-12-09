@@ -50,7 +50,7 @@ public class ExceptionMiddleware
 
         catch (CredenciaisInvalidasException exception)
         {
-             if (context.Response.HasStarted)
+            if (context.Response.HasStarted)
             {
                 throw;
             }
@@ -72,6 +72,32 @@ public class ExceptionMiddleware
                 contentType: "application/problem+json",
                 cancellationToken: context.RequestAborted);
         }
+
+        catch (ValidacaoException exception)
+        {
+            if (context.Response.HasStarted)
+            {
+                throw;
+            }
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+            var problema = new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Dados inválidos.",
+                Detail = exception.Message,
+                Instance = context.Request.Path.Value
+            };
+
+            await context.Response.WriteAsJsonAsync(
+                problema,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
+        }
+
         catch (Exception exception)
         {
             _logger.LogError(
