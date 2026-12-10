@@ -123,6 +123,31 @@ public class ExceptionMiddleware
                 cancellationToken: context.RequestAborted);
         }
 
+        catch (ServicoComAgendamentoException exception)
+        {
+            if (context.Response.HasStarted)
+            {
+                throw;
+            }
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+
+            var problema = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Exclusão não permitida.",
+                Detail = exception.Message,
+                Instance = context.Request.Path.Value
+            };
+
+            await context.Response.WriteAsJsonAsync(
+                problema,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
+        }
+
         catch (Exception exception)
         {
             _logger.LogError(
