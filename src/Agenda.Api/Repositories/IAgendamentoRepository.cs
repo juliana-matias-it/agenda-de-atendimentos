@@ -1,3 +1,4 @@
+using Agenda.Api.DTOs.Agendamentos;
 using Agenda.Api.Models;
 
 namespace Agenda.Api.Repositories;
@@ -19,4 +20,9 @@ public interface IAgendamentoRepository
         int id,
         int profissionalId,
         StatusAgendamento novoStatus);
+
+    Task<List<AgendamentoResponse>> ListarPorPeriodoAsync(
+        int profissionalId,
+        DateTime inicioPeriodo,
+        DateTime fimPeriodo);
 }

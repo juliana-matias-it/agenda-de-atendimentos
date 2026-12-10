@@ -434,3 +434,65 @@ Se o novo POST falhar, o original permanece `Cancelado`. A profissional deve esc
 ### Integração com faturamento
 
 A funcionalidade de faturamento deverá considerar somente agendamentos com status `Concluido`. Essa regra será implementada e testada na I11B.
+
+## Consultar agenda diária
+
+`GET /api/agendamentos?data=2026-12-22`
+
+Exige autenticação JWT. Retorna apenas os agendamentos da profissional autenticada.
+
+### Parâmetro obrigatório
+
+- `data`: data válida no formato exato `yyyy-MM-dd`.
+- Data ausente, inexistente ou em outro formato retorna `400`.
+- A data `9999-12-31` também retorna `400`, pois não permite calcular o início do próximo dia.
+
+### Resposta
+
+Retorna `200` com uma lista ordenada pelo início do atendimento e, em caso de empate, pelo id.
+
+Exemplo:
+
+```json
+[
+  {
+    "id": 10,
+    "clienteId": 2,
+    "nomeCliente": "Lia",
+    "servicoId": 3,
+    "nomeServico": "Pé e mão",
+    "inicio": "2026-12-22T10:00:00",
+    "fim": "2026-12-22T11:00:00",
+    "precoAplicado": 70,
+    "status": "Agendado"
+  },
+  {
+    "id": 9,
+    "clienteId": 3,
+    "nomeCliente": "Bia",
+    "servicoId": 3,
+    "nomeServico": "Pé e mão",
+    "inicio": "2026-12-22T16:00:00",
+    "fim": "2026-12-22T17:00:00",
+    "precoAplicado": 70,
+    "status": "Cancelado"
+  }
+]
+```
+
+### Regras da consulta
+
+- Inclui todos os status, inclusive Cancelado.
+- Considera o início do dia inclusivo e o início do próximo dia exclusivo.
+- Dias sem registros retornam `200` com `[]`.
+- Agendamentos de outras datas ou profissionais não aparecem.
+- Início, fim e preço aplicado são os valores gravados no agendamento.
+- Os nomes da cliente e do serviço refletem os cadastros atuais.
+- Alterar a duração ou o preço do serviço não modifica o fim histórico nem o preço aplicado.
+
+Os campos `nomeCliente` e `nomeServico` também são preenchidos nas respostas de criação de agendamento e alteração de status.
+
+### Respostas de erro
+
+- `400`: data ausente, inválida ou não suportada.
+- `401`: autenticação ausente ou inválida.

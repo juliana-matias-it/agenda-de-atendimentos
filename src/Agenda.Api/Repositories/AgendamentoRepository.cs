@@ -1,4 +1,5 @@
 using Agenda.Api.Data;
+using Agenda.Api.DTOs.Agendamentos;
 using Agenda.Api.Models;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -92,5 +93,38 @@ public class AgendamentoRepository : IAgendamentoRepository
                     novoStatus));
 
         return registrosAlterados == 1;
+    }
+
+    public async Task<List<AgendamentoResponse>> ListarPorPeriodoAsync(
+        int profissionalId,
+        DateTime inicioPeriodo,
+        DateTime fimPeriodo)
+    {
+        var consulta =
+            from agendamento in _contexto.Agendamentos.AsNoTracking()
+            join cliente in _contexto.Clientes
+                on agendamento.ClienteId equals cliente.Id
+            join servico in _contexto.Servicos
+                on agendamento.ServicoId equals servico.Id
+            where agendamento.ProfissionalId == profissionalId
+                && cliente.ProfissionalId == profissionalId
+                && servico.ProfissionalId == profissionalId
+                && agendamento.Inicio >= inicioPeriodo
+                && agendamento.Inicio < fimPeriodo
+            orderby agendamento.Inicio, agendamento.Id
+            select new AgendamentoResponse
+            {
+                Id = agendamento.Id,
+                ClienteId = cliente.Id,
+                NomeCliente = cliente.Nome,
+                ServicoId = servico.Id,
+                NomeServico = servico.Nome,
+                Inicio = agendamento.Inicio,
+                Fim = agendamento.Fim,
+                PrecoAplicado = agendamento.PrecoAplicado,
+                Status = agendamento.Status
+            };
+
+        return await consulta.ToListAsync();
     }
 }
