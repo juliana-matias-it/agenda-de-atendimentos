@@ -172,3 +172,5 @@ Os cenários incluem:
 - Senha incorreta e e-mail não cadastrado com resposta genérica `401`.
 - Acesso à rota protegida com token válido.
 - Rejeição de token ausente, com assinatura alterada ou expirado.
+
+Consulte [a documentação dos testes](docs/testes.md) para ver a cobertura, a matriz de isolamento e como interpretar os resultados.
