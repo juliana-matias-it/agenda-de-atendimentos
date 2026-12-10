@@ -190,3 +190,87 @@ O bloqueio considera todos os status de agendamento, inclusive cancelado. A rest
 ### Autenticação
 
 Todas as rotas retornam `401` quando não há autenticação válida.
+
+## Serviços
+
+As rotas exigem autenticação JWT. A profissional é identificada pelo token; seu id não deve ser enviado no corpo da requisição.
+
+Cada profissional consulta e altera apenas os próprios serviços.
+
+### Dados de entrada
+
+POST e PUT recebem:
+
+```json
+{
+  "nome": "Pé e mão",
+  "duracaoMinutos": 60,
+  "preco": 70.00
+}
+```
+
+- `nome`: obrigatório, entre 2 e 100 caracteres. Espaços nas extremidades são removidos antes de salvar.
+- `duracaoMinutos`: inteiro obrigatório, de pelo menos 5 minutos e múltiplo de 5.
+- `preco`: decimal obrigatório, maior ou igual a zero. Preço zero é permitido; campo ausente não é.
+- Os erros de validação dos campos retornam `400`.
+
+O conjunto “Pé e mão” é cadastrado como um único serviço.
+
+### Cadastrar serviço
+
+`POST /api/servicos`
+
+Retorna `201` com id, nome, duração e preço:
+
+```json
+{
+  "id": 1,
+  "nome": "Pé e mão",
+  "duracaoMinutos": 60,
+  "preco": 70.00
+}
+```
+
+### Listar serviços
+
+`GET /api/servicos`
+
+Retorna `200` com os serviços da profissional autenticada, ordenados por nome e id.
+
+Quando não há serviços, retorna `[]`.
+
+### Atualizar serviço
+
+`PUT /api/servicos/{id}`
+
+Recebe o mesmo formato do cadastro e altera apenas nome, duração e preço.
+
+Exemplo:
+
+```json
+{
+  "nome": "Pé e mão",
+  "duracaoMinutos": 75,
+  "preco": 80.00
+}
+```
+
+- `200`: serviço atualizado, com id, nome, duração e preço.
+- `400`: dados inválidos.
+- `404`: serviço inexistente ou pertencente a outra profissional.
+
+A alteração preserva os horários e o preço aplicado dos agendamentos já gravados. A criação de novos agendamentos deverá utilizar a duração e o preço vigentes.
+
+### Excluir serviço
+
+`DELETE /api/servicos/{id}`
+
+- `204`: serviço excluído, sem corpo de resposta.
+- `404`: serviço inexistente ou pertencente a outra profissional.
+- `409`: serviço possui algum agendamento vinculado.
+
+O bloqueio considera todos os status, inclusive cancelado. A restrição de chave estrangeira também protege o histórico se um vínculo surgir entre a consulta e a tentativa de exclusão.
+
+### Autenticação
+
+Todas as rotas retornam `401` quando não há autenticação válida.
