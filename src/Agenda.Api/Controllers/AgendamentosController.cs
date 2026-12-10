@@ -1,3 +1,4 @@
+using System.Globalization;
 using Agenda.Api.DTOs.Agendamentos;
 using Agenda.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -42,6 +43,38 @@ public class AgendamentosController : ControllerBase
         }
 
         return StatusCode(StatusCodes.Status201Created, resposta);
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(List<AgendamentoResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<List<AgendamentoResponse>>> ListarPorDia(
+        [FromQuery] string? data)
+    {
+        var dataValida = DateOnly.TryParseExact(
+            data,
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var dia);
+
+        if (!dataValida)
+        {
+            ModelState.AddModelError(
+                "data",
+                "Informe uma data válida no formato yyyy-MM-dd.");
+
+            return ValidationProblem(ModelState);
+        }
+
+        var profissionalId = _profissionalAutenticadaService.ObterId();
+
+        var resposta = await _agendamentoService.ListarPorDiaAsync(
+            profissionalId,
+            dia);
+
+        return Ok(resposta);
     }
 
     [HttpPatch("{id:int}/status")]

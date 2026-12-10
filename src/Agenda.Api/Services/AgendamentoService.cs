@@ -135,7 +135,10 @@ public class AgendamentoService
             throw new ConflitoAgendamentoException();
         }
 
-        return CriarResposta(agendamento);
+        return CriarResposta(
+            agendamento,
+            cliente.Nome,
+            servico.Nome);
     }
 
     public async Task<AgendamentoResponse?> AlterarStatusAsync(
@@ -170,6 +173,19 @@ public class AgendamentoService
             throw new AlteracaoStatusNaoPermitidaException();
         }
 
+        var cliente = await _clienteRepository.BuscarPorIdAsync(
+            agendamento.ClienteId,
+            profissionalId);
+
+        var servico = await _servicoRepository.BuscarPorIdAsync(
+            agendamento.ServicoId,
+            profissionalId);
+
+        if (cliente is null || servico is null)
+        {
+            return null;
+        }
+
         var alterado = await _agendamentoRepository.TentarAlterarStatusAsync(
             id,
             profissionalId,
@@ -182,16 +198,43 @@ public class AgendamentoService
 
         agendamento.Status = novoStatus;
 
-        return CriarResposta(agendamento);
+        return CriarResposta(
+            agendamento,
+            cliente.Nome,
+            servico.Nome);
     }
 
-    private static AgendamentoResponse CriarResposta(Agendamento agendamento)
+    public async Task<List<AgendamentoResponse>> ListarPorDiaAsync(
+        int profissionalId,
+        DateOnly data)
+    {
+        if (data == DateOnly.MaxValue)
+        {
+            throw new ValidacaoException(
+                "A data deve permitir calcular o início do próximo dia.");
+        }
+
+        var inicioPeriodo = data.ToDateTime(TimeOnly.MinValue);
+        var fimPeriodo = inicioPeriodo.AddDays(1);
+
+        return await _agendamentoRepository.ListarPorPeriodoAsync(
+            profissionalId,
+            inicioPeriodo,
+            fimPeriodo);
+    }
+
+    private static AgendamentoResponse CriarResposta(
+        Agendamento agendamento,
+        string nomeCliente,
+        string nomeServico)
     {
         return new AgendamentoResponse
         {
             Id = agendamento.Id,
             ClienteId = agendamento.ClienteId,
+            NomeCliente = nomeCliente,
             ServicoId = agendamento.ServicoId,
+            NomeServico = nomeServico,
             Inicio = agendamento.Inicio,
             Fim = agendamento.Fim,
             PrecoAplicado = agendamento.PrecoAplicado,
