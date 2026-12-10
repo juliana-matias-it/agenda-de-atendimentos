@@ -64,4 +64,33 @@ public class AgendamentoRepository : IAgendamentoRepository
             await _contexto.Database.CloseConnectionAsync();
         }
     }
+
+    public async Task<Agendamento?> BuscarPorIdAsync(
+        int id,
+        int profissionalId)
+    {
+        return await _contexto.Agendamentos
+            .AsNoTracking()
+            .FirstOrDefaultAsync(agendamento =>
+                agendamento.Id == id
+                && agendamento.ProfissionalId == profissionalId);
+    }
+
+    public async Task<bool> TentarAlterarStatusAsync(
+        int id,
+        int profissionalId,
+        StatusAgendamento novoStatus)
+    {
+        var registrosAlterados = await _contexto.Agendamentos
+            .Where(agendamento =>
+                agendamento.Id == id
+                && agendamento.ProfissionalId == profissionalId
+                && agendamento.Status == StatusAgendamento.Agendado)
+            .ExecuteUpdateAsync(alteracoes => alteracoes
+                .SetProperty(
+                    agendamento => agendamento.Status,
+                    novoStatus));
+
+        return registrosAlterados == 1;
+    }
 }

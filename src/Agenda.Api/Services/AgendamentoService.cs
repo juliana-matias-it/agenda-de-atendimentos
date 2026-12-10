@@ -128,13 +128,65 @@ public class AgendamentoService
         };
 
         var adicionado = await _agendamentoRepository
-    .TentarAdicionarAsync(agendamento);
+            .TentarAdicionarAsync(agendamento);
 
         if (!adicionado)
         {
             throw new ConflitoAgendamentoException();
         }
 
+        return CriarResposta(agendamento);
+    }
+
+    public async Task<AgendamentoResponse?> AlterarStatusAsync(
+        int id,
+        int profissionalId,
+        AlterarStatusRequest request)
+    {
+        if (!request.Status.HasValue)
+        {
+            throw new ValidacaoException("O status é obrigatório.");
+        }
+
+        var novoStatus = request.Status.Value;
+
+        if (!Enum.IsDefined(novoStatus))
+        {
+            throw new ValidacaoException("O status informado é inválido.");
+        }
+
+        var agendamento = await _agendamentoRepository.BuscarPorIdAsync(
+            id,
+            profissionalId);
+
+        if (agendamento is null)
+        {
+            return null;
+        }
+
+        if (agendamento.Status != StatusAgendamento.Agendado
+            || novoStatus == StatusAgendamento.Agendado)
+        {
+            throw new AlteracaoStatusNaoPermitidaException();
+        }
+
+        var alterado = await _agendamentoRepository.TentarAlterarStatusAsync(
+            id,
+            profissionalId,
+            novoStatus);
+
+        if (!alterado)
+        {
+            throw new AlteracaoStatusNaoPermitidaException();
+        }
+
+        agendamento.Status = novoStatus;
+
+        return CriarResposta(agendamento);
+    }
+
+    private static AgendamentoResponse CriarResposta(Agendamento agendamento)
+    {
         return new AgendamentoResponse
         {
             Id = agendamento.Id,
