@@ -311,11 +311,11 @@ Retorna `201`:
   "inicio": "2026-12-15T10:00:00",
   "fim": "2026-12-15T11:00:00",
   "precoAplicado": 70,
-  "status": 0
+  "status": "Agendado"
 }
 ```
 
-O status inicial é `Agendado`, representado por `0`.
+O status inicial é `Agendado`, enviado como texto no JSON.
 
 O fim é calculado com a duração do serviço. O preço vigente é copiado para `precoAplicado`.
 
@@ -353,3 +353,84 @@ O teste de concorrência utiliza conexões separadas para o mesmo banco temporá
 - `401`: autenticação ausente ou inválida.
 - `404`: cliente ou serviço inexistente ou pertencente a outra profissional.
 - `409`: conflito com um agendamento que ocupa o intervalo.
+
+## Alterar status de agendamento
+
+`PATCH /api/agendamentos/{id}/status`
+
+Exige autenticação JWT. O agendamento é buscado pelo id e pela profissional autenticada.
+
+### Entrada
+
+```json
+{
+  "status": "Concluido"
+}
+```
+
+O campo `status` é obrigatório. Os valores do enum são enviados como texto:
+
+- `Agendado`
+- `Concluido`
+- `Cancelado`
+- `Faltou`
+
+Números e valores desconhecidos retornam `400`.
+
+### Transições permitidas
+
+Somente um agendamento com status `Agendado` pode mudar para:
+
+- `Concluido`: atendimento realizado.
+- `Cancelado`: atendimento desmarcado.
+- `Faltou`: cliente não compareceu.
+
+A alteração retorna `200` com o agendamento atualizado.
+
+Repetir o mesmo status, definir `Agendado` ou tentar alterar um registro que já está Concluido, Cancelado ou Faltou retorna `409`.
+
+A mudança preserva cliente, serviço, início, fim e preço aplicado.
+
+### Disponibilidade
+
+- `Cancelado` libera o intervalo, desde que não existam outros conflitos.
+- `Concluido` e `Faltou` continuam ocupando o intervalo.
+- O registro original permanece no banco.
+
+### Alterações simultâneas
+
+A atualização no banco exige que o status atual ainda seja `Agendado`.
+
+Duas chamadas simultâneas para o mesmo registro permitem apenas uma mudança: uma retorna `200` e a outra `409`. O status da chamada vencedora é preservado.
+
+### Remarcação
+
+A remarcação utiliza duas operações independentes:
+
+1. Conferir a disponibilidade pretendida.
+2. Cancelar o agendamento original com PATCH.
+3. Criar outro agendamento com POST.
+
+Exemplo de cancelamento:
+
+```json
+{
+  "status": "Cancelado"
+}
+```
+
+O novo registro começa como `Agendado`.
+
+Se o novo POST falhar, o original permanece `Cancelado`. A profissional deve escolher outro horário e tentar novamente. As duas operações não formam uma transação única.
+
+### Respostas
+
+- `200`: status alterado.
+- `400`: status ausente, numérico ou desconhecido.
+- `401`: autenticação ausente ou inválida.
+- `404`: agendamento inexistente ou de outra profissional.
+- `409`: transição não permitida ou registro alterado por outra chamada.
+
+### Integração com faturamento
+
+A funcionalidade de faturamento deverá considerar somente agendamentos com status `Concluido`. Essa regra será implementada e testada na I11B.

@@ -10,4 +10,13 @@ public interface IAgendamentoRepository
         DateTime fim);
 
     Task<bool> TentarAdicionarAsync(Agendamento agendamento);
+
+    Task<Agendamento?> BuscarPorIdAsync(
+        int id,
+        int profissionalId);
+
+    Task<bool> TentarAlterarStatusAsync(
+        int id,
+        int profissionalId,
+        StatusAgendamento novoStatus);
 }

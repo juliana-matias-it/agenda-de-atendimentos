@@ -43,4 +43,29 @@ public class AgendamentosController : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, resposta);
     }
+
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType(typeof(AgendamentoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AgendamentoResponse>> AlterarStatus(
+        int id,
+        [FromBody] AlterarStatusRequest request)
+    {
+        var profissionalId = _profissionalAutenticadaService.ObterId();
+
+        var resposta = await _agendamentoService.AlterarStatusAsync(
+            id,
+            profissionalId,
+            request);
+
+        if (resposta is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(resposta);
+    }
 }
