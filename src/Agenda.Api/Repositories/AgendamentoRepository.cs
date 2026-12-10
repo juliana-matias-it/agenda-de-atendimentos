@@ -1,5 +1,6 @@
 using Agenda.Api.Data;
 using Agenda.Api.DTOs.Agendamentos;
+using Agenda.Api.DTOs.Faturamento;
 using Agenda.Api.Models;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -126,5 +127,29 @@ public class AgendamentoRepository : IAgendamentoRepository
             };
 
         return await consulta.ToListAsync();
+    }
+
+    public async Task<FaturamentoResponse> ConsultarFaturamentoAsync(
+        int profissionalId,
+        DateTime inicioPeriodo,
+        DateTime fimPeriodo)
+    {
+        var precos = await _contexto.Agendamentos
+            .AsNoTracking()
+            .Where(agendamento =>
+                agendamento.ProfissionalId == profissionalId
+                && agendamento.Status == StatusAgendamento.Concluido
+                && agendamento.Inicio >= inicioPeriodo
+                && agendamento.Inicio < fimPeriodo)
+            .Select(agendamento => agendamento.PrecoAplicado)
+            .ToListAsync();
+
+        return new FaturamentoResponse
+        {
+            Ano = inicioPeriodo.Year,
+            Mes = inicioPeriodo.Month,
+            Quantidade = precos.Count,
+            Total = precos.Sum()
+        };
     }
 }

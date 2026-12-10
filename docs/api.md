@@ -433,7 +433,7 @@ Se o novo POST falhar, o original permanece `Cancelado`. A profissional deve esc
 
 ### Integração com faturamento
 
-A funcionalidade de faturamento deverá considerar somente agendamentos com status `Concluido`. Essa regra será implementada e testada na I11B.
+Somente agendamentos com status `Concluido` entram no faturamento mensal. O período é determinado pela data de início do atendimento.
 
 ## Consultar agenda diária
 
@@ -495,4 +495,59 @@ Os campos `nomeCliente` e `nomeServico` também são preenchidos nas respostas d
 ### Respostas de erro
 
 - `400`: data ausente, inválida ou não suportada.
+- `401`: autenticação ausente ou inválida.
+
+## Consultar faturamento mensal
+
+`GET /api/faturamento?ano=2026&mes=11`
+
+Exige autenticação JWT. Retorna o faturamento e a quantidade de atendimentos concluídos da profissional autenticada.
+
+### Parâmetros obrigatórios
+
+- `ano`: inteiro de 1 a 9999.
+- `mes`: inteiro de 1 a 12.
+- Dezembro de 9999 não é aceito, pois não permite calcular o início do mês seguinte.
+
+Parâmetros ausentes, não numéricos ou fora dos limites retornam `400`.
+
+### Resposta
+
+Retorna `200`:
+
+```json
+{
+  "ano": 2026,
+  "mes": 11,
+  "quantidade": 3,
+  "total": 280.00
+}
+```
+
+Quando não há atendimentos concluídos no período:
+
+```json
+{
+  "ano": 2026,
+  "mes": 11,
+  "quantidade": 0,
+  "total": 0
+}
+```
+
+### Regras do cálculo
+
+- Considera somente agendamentos com status `Concluido`.
+- Usa a data de início do agendamento para determinar o mês.
+- Inclui o primeiro instante do mês e exclui o primeiro instante do mês seguinte.
+- Soma `PrecoAplicado`, registrado no agendamento.
+- Alterações posteriores no preço do serviço não modificam o faturamento histórico.
+- A soma utiliza `decimal`, preservando centavos.
+- Um atendimento concluído com preço zero entra na quantidade, sem aumentar o total.
+- Agendado, Cancelado e Faltou não entram na quantidade nem no total.
+- Dados de outras profissionais não entram no cálculo.
+
+### Respostas de erro
+
+- `400`: ano ou mês ausente, inválido ou não suportado.
 - `401`: autenticação ausente ou inválida.
