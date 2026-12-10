@@ -122,3 +122,71 @@ Retorna `400` para dia fora da faixa de 0 a 6, campos ausentes, horários invál
 - Cada profissional consulta e altera apenas o próprio expediente.
 - Alterar ou remover o expediente não modifica os agendamentos já gravados.
 - A funcionalidade de novos agendamentos deverá consultar o expediente vigente.
+
+## Clientes
+
+As rotas exigem autenticação JWT. A profissional é identificada pelo token; seu id não deve ser enviado no corpo da requisição.
+
+Cada profissional consulta e altera apenas as próprias clientes.
+
+### Dados de entrada
+
+POST e PUT recebem:
+
+```json
+{
+  "nome": "Lia",
+  "telefone": "(51) 99999-0000"
+}
+```
+
+- `nome`: obrigatório, entre 2 e 100 caracteres. Espaços nas extremidades são removidos.
+- `telefone`: texto obrigatório, preservado exatamente como informado, incluindo espaços, parênteses, hífens e zeros.
+
+### Cadastrar cliente
+
+`POST /api/clientes`
+
+Retorna `201` com a cliente criada:
+
+```json
+{
+  "id": 1,
+  "nome": "Lia",
+  "telefone": "(51) 99999-0000"
+}
+```
+
+Dados inválidos retornam `400`. Por exemplo, nome `"A"` é rejeitado com erro de validação no campo `Nome`.
+
+### Listar clientes
+
+`GET /api/clientes`
+
+Retorna `200` com as clientes da profissional autenticada, ordenadas por nome e id.
+
+Quando não há clientes, retorna `[]`.
+
+### Atualizar cliente
+
+`PUT /api/clientes/{id}`
+
+Recebe o mesmo formato do cadastro e altera apenas nome e telefone.
+
+- `200`: cliente atualizada, com id, nome e telefone.
+- `400`: dados inválidos.
+- `404`: cliente inexistente ou pertencente a outra profissional.
+
+### Excluir cliente
+
+`DELETE /api/clientes/{id}`
+
+- `204`: cliente excluída, sem corpo de resposta.
+- `404`: cliente inexistente ou pertencente a outra profissional.
+- `409`: cliente possui algum agendamento vinculado.
+
+O bloqueio considera todos os status de agendamento, inclusive cancelado. A restrição de chave estrangeira no banco também impede a exclusão caso um vínculo surja entre a consulta e a tentativa de remoção.
+
+### Autenticação
+
+Todas as rotas retornam `401` quando não há autenticação válida.
