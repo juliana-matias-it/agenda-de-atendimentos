@@ -1,0 +1,149 @@
+using Agenda.Api.DTOs.Agendamentos;
+using Agenda.Api.Exceptions;
+using Agenda.Api.Models;
+using Agenda.Api.Repositories;
+
+namespace Agenda.Api.Services;
+
+public class AgendamentoService
+{
+    private readonly IAgendamentoRepository _agendamentoRepository;
+    private readonly IClienteRepository _clienteRepository;
+    private readonly IServicoRepository _servicoRepository;
+    private readonly IExpedienteRepository _expedienteRepository;
+
+    public AgendamentoService(
+        IAgendamentoRepository agendamentoRepository,
+        IClienteRepository clienteRepository,
+        IServicoRepository servicoRepository,
+        IExpedienteRepository expedienteRepository)
+    {
+        _agendamentoRepository = agendamentoRepository;
+        _clienteRepository = clienteRepository;
+        _servicoRepository = servicoRepository;
+        _expedienteRepository = expedienteRepository;
+    }
+
+    public async Task<AgendamentoResponse?> CriarAsync(
+        int profissionalId,
+        CriarAgendamentoRequest request)
+    {
+        if (!request.ClienteId.HasValue
+            || !request.ServicoId.HasValue
+            || !request.Inicio.HasValue)
+        {
+            throw new ValidacaoException(
+                "Cliente, serviço e início são obrigatórios.");
+        }
+
+        var clienteId = request.ClienteId.Value;
+        var servicoId = request.ServicoId.Value;
+        var inicio = request.Inicio.Value;
+
+        if (clienteId <= 0 || servicoId <= 0)
+        {
+            throw new ValidacaoException(
+                "Os ids de cliente e serviço devem ser maiores que zero.");
+        }
+
+        if (inicio.Kind != DateTimeKind.Unspecified)
+        {
+            throw new ValidacaoException(
+                "Informe o início no horário local da agenda, sem sufixo de fuso.");
+        }
+
+        var cliente = await _clienteRepository.BuscarPorIdAsync(
+            clienteId,
+            profissionalId);
+
+        if (cliente is null)
+        {
+            return null;
+        }
+
+        var servico = await _servicoRepository.BuscarPorIdAsync(
+            servicoId,
+            profissionalId);
+
+        if (servico is null)
+        {
+            return null;
+        }
+
+        var expediente = await _expedienteRepository.BuscarPorDiaAsync(
+            profissionalId,
+            inicio.DayOfWeek);
+
+        if (expediente is null)
+        {
+            throw new ValidacaoException(
+                "Não há expediente definido para esse dia da semana.");
+        }
+
+        DateTime fim;
+
+        try
+        {
+            fim = inicio.AddMinutes(servico.DuracaoMinutos);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            throw new ValidacaoException(
+                "O início informado não permite calcular o fim do atendimento.");
+        }
+
+        if (fim <= inicio || fim.Date != inicio.Date)
+        {
+            throw new ValidacaoException(
+                "O atendimento deve começar e terminar no mesmo dia.");
+        }
+
+        var horarioInicio = TimeOnly.FromDateTime(inicio);
+        var horarioFim = TimeOnly.FromDateTime(fim);
+
+        if (horarioInicio < expediente.Inicio
+            || horarioFim > expediente.Fim)
+        {
+            throw new ValidacaoException(
+                "O atendimento deve ocorrer dentro do expediente.");
+        }
+
+        var possuiConflito = await _agendamentoRepository
+            .PossuiConflitoAsync(profissionalId, inicio, fim);
+
+        if (possuiConflito)
+        {
+            throw new ConflitoAgendamentoException();
+        }
+
+        var agendamento = new Agendamento
+        {
+            ProfissionalId = profissionalId,
+            ClienteId = cliente.Id,
+            ServicoId = servico.Id,
+            Inicio = inicio,
+            Fim = fim,
+            PrecoAplicado = servico.Preco,
+            Status = StatusAgendamento.Agendado
+        };
+
+        var adicionado = await _agendamentoRepository
+    .TentarAdicionarAsync(agendamento);
+
+        if (!adicionado)
+        {
+            throw new ConflitoAgendamentoException();
+        }
+
+        return new AgendamentoResponse
+        {
+            Id = agendamento.Id,
+            ClienteId = agendamento.ClienteId,
+            ServicoId = agendamento.ServicoId,
+            Inicio = agendamento.Inicio,
+            Fim = agendamento.Fim,
+            PrecoAplicado = agendamento.PrecoAplicado,
+            Status = agendamento.Status
+        };
+    }
+}

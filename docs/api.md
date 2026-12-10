@@ -274,3 +274,82 @@ O bloqueio considera todos os status, inclusive cancelado. A restrição de chav
 ### Autenticação
 
 Todas as rotas retornam `401` quando não há autenticação válida.
+
+## Criar agendamento
+
+`POST /api/agendamentos`
+
+Exige autenticação JWT. A profissional é identificada pelo token.
+
+### Entrada
+
+```json
+{
+  "clienteId": 2,
+  "servicoId": 3,
+  "inicio": "2026-12-15T10:00:00"
+}
+```
+
+- `clienteId`: obrigatório, inteiro positivo.
+- `servicoId`: obrigatório, inteiro positivo.
+- `inicio`: obrigatório, em ISO 8601, no horário local da agenda, sem sufixo de fuso.
+
+A cliente e o serviço devem pertencer à profissional autenticada.
+
+Fim, preço aplicado, status e profissional são definidos pelo servidor.
+
+### Resposta de sucesso
+
+Retorna `201`:
+
+```json
+{
+  "id": 1,
+  "clienteId": 2,
+  "servicoId": 3,
+  "inicio": "2026-12-15T10:00:00",
+  "fim": "2026-12-15T11:00:00",
+  "precoAplicado": 70,
+  "status": 0
+}
+```
+
+O status inicial é `Agendado`, representado por `0`.
+
+O fim é calculado com a duração do serviço. O preço vigente é copiado para `precoAplicado`.
+
+Alterações posteriores no serviço não modificam os horários nem o preço aplicado dos agendamentos existentes. Novos agendamentos utilizam os valores atualizados.
+
+### Expediente e conflitos
+
+O atendimento deve começar e terminar no mesmo dia, dentro do expediente vigente.
+
+Existe conflito quando:
+
+`novoInicio < existenteFim && novoFim > existenteInicio`
+
+- A consulta considera apenas agendamentos da profissional autenticada.
+- Agendamentos cancelados não ocupam o intervalo.
+- Agendado, Concluído e Faltou continuam ocupando o intervalo.
+- Horários encostados são permitidos: um atendimento pode começar exatamente quando outro termina.
+- O início do agendamento não precisa seguir passos de 30 minutos. Esse passo será utilizado na consulta de horários livres.
+
+### Retorno quinzenal
+
+O retorno é criado manualmente por outro POST, com início 15 dias depois.
+
+Cada agendamento é independente e passa pelas mesmas validações de expediente e disponibilidade. Não há criação automática de recorrência.
+
+### Requisições simultâneas
+
+A verificação final de conflito e a gravação ocorrem na mesma transação SQLite não adiada.
+
+O teste de concorrência utiliza conexões separadas para o mesmo banco temporário e verifica que dois POSTs para a mesma vaga resultam em um `201`, um `409` e apenas um registro.
+
+### Respostas de erro
+
+- `400`: campos inválidos, início com fuso, dia sem expediente ou atendimento fora dos limites do expediente ou do mesmo dia.
+- `401`: autenticação ausente ou inválida.
+- `404`: cliente ou serviço inexistente ou pertencente a outra profissional.
+- `409`: conflito com um agendamento que ocupa o intervalo.
