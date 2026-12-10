@@ -45,7 +45,9 @@ builder.Services.AddScoped<ClienteService>();
 builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
 builder.Services.AddScoped<ServicoService>();
 builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
+
 builder.Services.AddScoped<AgendamentoService>();
+builder.Services.AddScoped<FaturamentoService>();
 
 var chaveJwt = builder.Configuration["Jwt:Chave"];
 if (string.IsNullOrWhiteSpace(chaveJwt))
