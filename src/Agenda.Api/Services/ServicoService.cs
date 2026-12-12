@@ -18,13 +18,13 @@ public class ServicoService
         int profissionalId,
         ServicoRequest request)
     {
-        ValidarDados(request);
+        var dados = ValidarDados(request);
 
         var servico = new Servico
         {
-            Nome = request.Nome.Trim(),
-            DuracaoMinutos = request.DuracaoMinutos.Value,
-            Preco = request.Preco.Value,
+            Nome = dados.Nome,
+            DuracaoMinutos = dados.DuracaoMinutos,
+            Preco = dados.Preco,
             ProfissionalId = profissionalId
         };
 
@@ -62,18 +62,20 @@ public class ServicoService
             return null;
         }
 
-        ValidarDados(request);
+        var dados = ValidarDados(request);
 
-        servico.Nome = request.Nome.Trim();
-        servico.DuracaoMinutos = request.DuracaoMinutos.Value;
-        servico.Preco = request.Preco.Value;
+        servico.Nome = dados.Nome;
+        servico.DuracaoMinutos = dados.DuracaoMinutos;
+        servico.Preco = dados.Preco;
 
         await _repository.SalvarAlteracoesAsync();
 
         return CriarResposta(servico);
     }
 
-    public async Task<bool> RemoverAsync(int id, int profissionalId)
+    public async Task<bool> RemoverAsync(
+        int id,
+        int profissionalId)
     {
         var servico = await _repository.BuscarPorIdAsync(
             id,
@@ -97,7 +99,8 @@ public class ServicoService
         return true;
     }
 
-    private static void ValidarDados(ServicoRequest request)
+    private static (string Nome, int DuracaoMinutos, decimal Preco)
+        ValidarDados(ServicoRequest request)
     {
         var nome = request.Nome?.Trim();
 
@@ -109,17 +112,13 @@ public class ServicoService
                 "O nome deve conter entre 2 e 100 caracteres.");
         }
 
-        if (!request.DuracaoMinutos.HasValue)
-        {
-            throw new ValidacaoException("A duração é obrigatória.");
-        }
+        var duracao = request.DuracaoMinutos
+            ?? throw new ValidacaoException(
+                "A duração é obrigatória.");
 
-        if (!request.Preco.HasValue)
-        {
-            throw new ValidacaoException("O preço é obrigatório.");
-        }
-
-        var duracao = request.DuracaoMinutos.Value;
+        var preco = request.Preco
+            ?? throw new ValidacaoException(
+                "O preço é obrigatório.");
 
         if (duracao < 5 || duracao % 5 != 0)
         {
@@ -127,11 +126,13 @@ public class ServicoService
                 "A duração deve ser de pelo menos 5 minutos e múltipla de 5.");
         }
 
-        if (request.Preco.Value < 0)
+        if (preco < 0)
         {
             throw new ValidacaoException(
                 "O preço deve ser maior ou igual a zero.");
         }
+
+        return (nome, duracao, preco);
     }
 
     private static ServicoResponse CriarResposta(Servico servico)

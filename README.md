@@ -965,3 +965,4 @@ O endereço público e o certificado HTTPS estão associados ao IP atual da inst
 - [Modelo de dados](docs/modelo.md)
 - [Convenções e documentação da API](docs/api.md)
 - [Documentação dos testes](docs/testes.md)
+- [Roteiro de demonstração](docs/roteiro-demonstracao.md)
